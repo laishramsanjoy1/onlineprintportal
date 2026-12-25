@@ -450,7 +450,7 @@ function renderShops(list){
     tbtn.onclick=function(){
       var shopNo=s.shop, name=s.name||s.shop, wasActive=s.active;
       if(wasActive){ if(!confirm('Deactivate '+name+'? Their software will stop working until you activate them again.')) return; }
-      setActive(shopNo, !wasActive, function(){ showToast(name+' '+(wasActive?'deactivated':'activated')+'.', function(){ setActive(shopNo, wasActive) }) });
+      setActive(shopNo, !wasActive, function(){ showToast(name+' '+(wasActive?'deactivated':'activated')+'.', function(){ setActive(shopNo, wasActive) }) }, tbtn);
     };
     bottom.appendChild(vd);bottom.appendChild(tbtn);
 
@@ -607,15 +607,14 @@ function logout(){
   $('topbar').classList.add('hidden'); $('loginscreen').classList.remove('hidden');
   $('key').focus();
 }
-function setActive(shop,on,onDone){
+function setActive(shop,on,onDone,btn){
   var key=CURKEY;
-  $('err').textContent='Saving…';
+  if(btn){ btn.disabled=true; btn.dataset.prevHtml=btn.innerHTML; btn.innerHTML='<span class="tlabel">Saving…</span>' }
   fetch(CLOUD+'?a=setactive&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&on='+(on?'1':'0')).then(function(r){return r.text()}).then(function(t){
     t=(t||'').trim();
-    if(t!=='ok'){$('err').textContent='Could not change that shop.';return}
-    $('err').textContent='';
+    if(t!=='ok'){ if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.prevHtml} showToast('Could not change that shop.'); return }
     go(); if(onDone) onDone();
-  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+  }).catch(function(){ if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.prevHtml} showToast('Could not reach the server. Check the internet.') })
 }
 function extendValidity(shop,daysIn,monthsIn,yearsIn,vd,enote){
   var d=parseFloat(daysIn)||0,m=parseFloat(monthsIn)||0,y=parseFloat(yearsIn)||0;
