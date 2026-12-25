@@ -231,6 +231,19 @@
       <div id="noticelist"></div>
     </div>
 
+    <div class="noticepanel hidden" id="makekeypanel">
+      <div class="noticepanelhead"><b>Make a licence key</b><button id="makekeyclose" class="noticeclosebtn" type="button">Close</button></div>
+      <div class="extendwrap" style="flex-wrap:wrap">
+        <input id="mkshop" type="text" placeholder="Shop mobile number" style="flex:1;min-width:160px">
+        <input id="mkdays" type="number" min="0" step="1" placeholder="Days" style="flex:none;width:56px">
+        <input id="mkmonths" type="number" min="0" step="1" placeholder="Months" style="flex:none;width:64px">
+        <input id="mkyears" type="number" min="0" step="1" placeholder="Years" style="flex:none;width:56px">
+        <label class="rememberrow" style="margin:0"><input type="checkbox" id="mklifetime"><span>Lifetime</span></label>
+        <button id="mkgen">Generate key</button>
+      </div>
+      <div id="mkresult" class="extendnote"></div>
+    </div>
+
     <div id="expirewrap"></div>
 
     <h2 class="lh">Shops <span class="refreshedat" id="refreshedat"></span></h2>
@@ -442,11 +455,13 @@ function renderShops(list){
     status.innerHTML='<span class="dot"></span>Current status: '+(s.active?'Active':'Inactive');
 
     var ew=document.createElement('div');ew.className='extendwrap';
-    var einp=document.createElement('input');einp.type='number';einp.min='0.5';einp.step='0.5';einp.placeholder='Months';
+    var edinp=document.createElement('input');edinp.type='number';edinp.min='0';edinp.step='1';edinp.placeholder='Days';edinp.style.cssText='flex:none;width:56px';
+    var eminp=document.createElement('input');eminp.type='number';eminp.min='0';eminp.step='1';eminp.placeholder='Months';eminp.style.cssText='flex:none;width:64px';
+    var eyinp=document.createElement('input');eyinp.type='number';eyinp.min='0';eyinp.step='1';eyinp.placeholder='Years';eyinp.style.cssText='flex:none;width:56px';
     var ebtn=document.createElement('button');ebtn.textContent='Extend validity';
     var enote=document.createElement('div');enote.className='extendnote';
-    ebtn.onclick=function(){ extendValidity(s.shop, einp.value, vd, enote) };
-    ew.appendChild(einp);ew.appendChild(ebtn);
+    ebtn.onclick=function(){ extendValidity(s.shop, edinp.value, eminp.value, eyinp.value, vd, enote) };
+    ew.appendChild(edinp);ew.appendChild(eminp);ew.appendChild(eyinp);ew.appendChild(ebtn);
 
     var meta=document.createElement('div');meta.className='meta';
     var seenSpan=document.createElement('span');seenSpan.innerHTML='<b>'+(s.lastSeen==='Online now'?'🟢 Online now':esc(s.lastSeen))+'</b>';
@@ -597,10 +612,10 @@ function setActive(shop,on,onDone){
     go(); if(onDone) onDone();
   }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
 }
-function extendValidity(shop,months,vd,enote){
-  months=parseFloat(months);
-  if(!(months>0)){enote.textContent='Enter how many months to extend by.';enote.style.color='#b91c1c';return}
-  var days=Math.round(months*30);
+function extendValidity(shop,daysIn,monthsIn,yearsIn,vd,enote){
+  var d=parseFloat(daysIn)||0,m=parseFloat(monthsIn)||0,y=parseFloat(yearsIn)||0;
+  var days=Math.round(d+m*30+y*365);
+  if(!(days>0)){enote.textContent='Enter how long to extend by (days, months and/or years).';enote.style.color='#b91c1c';return}
   var key=CURKEY;
   enote.textContent='Extending…';enote.style.color='';
   fetch(CLOUD+'?a=extend&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&days='+days).then(function(r){return r.text()}).then(function(t){
@@ -785,6 +800,44 @@ logtoggleBtn.onclick=function(){
 };
 $('bctemplates').appendChild(logtoggleBtn);
 $('noticeclose').onclick=function(){ $('noticepanel').classList.add('hidden') };
+
+var mktoggleBtn=document.createElement('button');mktoggleBtn.id='mktoggle';mktoggleBtn.className='logtogglebtn';mktoggleBtn.type='button';mktoggleBtn.textContent='Make a licence key';
+mktoggleBtn.onclick=function(){
+  var p=$('makekeypanel');
+  if(p.classList.contains('hidden')){ p.classList.remove('hidden'); p.scrollIntoView({behavior:'smooth',block:'start'}); }
+  else { p.classList.add('hidden'); }
+};
+$('bctemplates').appendChild(mktoggleBtn);
+$('makekeyclose').onclick=function(){ $('makekeypanel').classList.add('hidden') };
+$('mklifetime').onchange=function(){
+  var dis=$('mklifetime').checked;
+  $('mkdays').disabled=dis; $('mkmonths').disabled=dis; $('mkyears').disabled=dis;
+};
+$('mkgen').onclick=function(){
+  var shop=$('mkshop').value.trim();
+  if(!/^\d{10}$/.test(shop)){ $('mkresult').textContent='Enter a valid 10-digit shop mobile number.';$('mkresult').style.color='#b91c1c';return }
+  var lifetime=$('mklifetime').checked, days=0;
+  if(!lifetime){
+    var d=parseFloat($('mkdays').value)||0,m=parseFloat($('mkmonths').value)||0,y=parseFloat($('mkyears').value)||0;
+    days=Math.round(d+m*30+y*365);
+    if(!(days>0)){ $('mkresult').textContent='Enter how long the key should be valid for, or tick Lifetime.';$('mkresult').style.color='#b91c1c';return }
+  }
+  $('mkresult').textContent='Generating…';$('mkresult').style.color='';
+  var url=CLOUD+'?a=makekey&key='+encodeURIComponent(CURKEY)+'&shop='+encodeURIComponent(shop)+(lifetime?'&lifetime=1':'&days='+days);
+  fetch(url).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    var j; try{j=JSON.parse(t)}catch(e){j=null}
+    if(!j||!j.ok){ $('mkresult').textContent=t==='ERR shop'?'Enter a valid 10-digit shop mobile number.':'Could not make the key. Try again.';$('mkresult').style.color='#b91c1c';return }
+    $('mkresult').innerHTML='';$('mkresult').style.color='';
+    var keyLine=document.createElement('div'); keyLine.style.cssText='font-weight:700;font-size:15px;letter-spacing:1px;color:var(--ink);margin-top:4px';
+    keyLine.textContent=j.key;
+    var copyBtn=document.createElement('button'); copyBtn.textContent='Copy key'; copyBtn.style.marginTop='6px';
+    copyBtn.onclick=function(){ navigator.clipboard.writeText(j.key).then(function(){ copyBtn.textContent='Copied!'; setTimeout(function(){copyBtn.textContent='Copy key'},1500) }) };
+    var textLine=document.createElement('div'); textLine.style.marginTop='4px';
+    textLine.textContent=j.text+' \u2014 give this key to the shop to type into their software activation screen.';
+    $('mkresult').appendChild(keyLine); $('mkresult').appendChild(copyBtn); $('mkresult').appendChild(textLine);
+  }).catch(function(){ $('mkresult').textContent='Could not reach the server. Check the internet.';$('mkresult').style.color='#b91c1c' })
+};
 </script>
 </body>
 </html>
