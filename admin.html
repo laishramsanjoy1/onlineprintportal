@@ -133,6 +133,9 @@
   .statusline.on{color:var(--good)}
   .statusline.off .dot{background:#b91c1c}
   .statusline.off{color:#b91c1c}
+  .statusline.offline .dot{background:var(--muted)}
+  .statusline.offline{color:var(--muted)}
+  .statusline .kickbtn{margin-left:4px}
   .extendwrap{margin-top:8px;display:flex;gap:6px;align-items:center}
   .extendwrap input{flex:1;min-width:0;font-size:12.5px;padding:7px 9px;border-radius:9px}
   .extendwrap button{padding:7px 12px;font-size:12px;border-radius:999px;background:#fff;color:var(--accent);border:1px solid var(--accent-soft)}
@@ -451,8 +454,20 @@ function renderShops(list){
     };
     bottom.appendChild(vd);bottom.appendChild(tbtn);
 
-    var status=document.createElement('div');status.className='statusline '+(s.active?'on':'off');
-    status.innerHTML='<span class="dot"></span>Current status: '+(s.active?'Active':'Inactive');
+    var topstatus=document.createElement('div');
+    var isOnline=s.lastSeen==='Online now';
+    topstatus.className='statusline '+(isOnline?'on':'offline');
+    var dot=document.createElement('span');dot.className='dot';topstatus.appendChild(dot);
+    var lbl=document.createElement('span');
+    lbl.textContent=isOnline?'Online':(s.lastSeen==='Never connected'?s.lastSeen:'Offline since '+s.lastSeen.replace(/ ago$/,''));
+    topstatus.appendChild(lbl);
+    if(s.seat){
+      var seatSpan=document.createElement('span');seatSpan.style.cssText='color:var(--muted);font-weight:400';seatSpan.textContent='On: '+s.seat;
+      topstatus.appendChild(seatSpan);
+      var kbtn=document.createElement('button');kbtn.className='kickbtn';kbtn.textContent='Log out this computer';
+      kbtn.onclick=function(){ kickSeat(s.shop, s.seat) };
+      topstatus.appendChild(kbtn);
+    }
 
     var ew=document.createElement('div');ew.className='extendwrap';
     var edinp=document.createElement('input');edinp.type='number';edinp.min='0';edinp.step='1';edinp.placeholder='Days';edinp.style.cssText='flex:none;width:68px';
@@ -462,16 +477,6 @@ function renderShops(list){
     var enote=document.createElement('div');enote.className='extendnote';
     ebtn.onclick=function(){ extendValidity(s.shop, edinp.value, eminp.value, eyinp.value, vd, enote) };
     ew.appendChild(edinp);ew.appendChild(eminp);ew.appendChild(eyinp);ew.appendChild(ebtn);
-
-    var meta=document.createElement('div');meta.className='meta';
-    var seenSpan=document.createElement('span');seenSpan.innerHTML='<b>'+(s.lastSeen==='Online now'?'🟢 Online now':esc(s.lastSeen))+'</b>';
-    meta.appendChild(seenSpan);
-    if(s.seat){
-      var seatSpan=document.createElement('span');seatSpan.textContent='On: '+s.seat;meta.appendChild(seatSpan);
-      var kbtn=document.createElement('button');kbtn.className='kickbtn';kbtn.textContent='Log out this computer';
-      kbtn.onclick=function(){ kickSeat(s.shop, s.seat) };
-      meta.appendChild(kbtn);
-    }
 
     var nw=document.createElement('div');nw.className='notewrap';
     var ninp=document.createElement('input');ninp.type='text';ninp.placeholder='Note (e.g. paid till March)';ninp.value=s.note||'';
@@ -497,7 +502,7 @@ function renderShops(list){
       atpl.appendChild(tb);
     });
 
-    row.appendChild(top);row.appendChild(bottom);row.appendChild(status);row.appendChild(ew);row.appendChild(enote);row.appendChild(meta);row.appendChild(nw);row.appendChild(aw);row.appendChild(aphotorow);row.appendChild(atpl);box.appendChild(row)
+    row.appendChild(top);row.appendChild(topstatus);row.appendChild(bottom);row.appendChild(ew);row.appendChild(enote);row.appendChild(nw);row.appendChild(aw);row.appendChild(aphotorow);row.appendChild(atpl);box.appendChild(row)
   });
 }
 
