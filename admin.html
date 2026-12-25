@@ -235,9 +235,9 @@
       <div class="noticepanelhead"><b>Make a licence key</b><button id="makekeyclose" class="noticeclosebtn" type="button">Close</button></div>
       <div class="extendwrap" style="flex-wrap:wrap">
         <input id="mkshop" type="text" placeholder="Shop mobile number" style="flex:1;min-width:160px">
-        <input id="mkdays" type="number" min="0" step="1" placeholder="Days" style="flex:none;width:56px">
-        <input id="mkmonths" type="number" min="0" step="1" placeholder="Months" style="flex:none;width:64px">
-        <input id="mkyears" type="number" min="0" step="1" placeholder="Years" style="flex:none;width:56px">
+        <input id="mkdays" type="number" min="0" step="1" placeholder="Days" style="flex:none;width:68px">
+        <input id="mkmonths" type="number" min="0" step="1" placeholder="Months" style="flex:none;width:86px">
+        <input id="mkyears" type="number" min="0" step="1" placeholder="Years" style="flex:none;width:68px">
         <label class="rememberrow" style="margin:0"><input type="checkbox" id="mklifetime"><span>Lifetime</span></label>
         <button id="mkgen">Generate key</button>
       </div>
@@ -455,9 +455,9 @@ function renderShops(list){
     status.innerHTML='<span class="dot"></span>Current status: '+(s.active?'Active':'Inactive');
 
     var ew=document.createElement('div');ew.className='extendwrap';
-    var edinp=document.createElement('input');edinp.type='number';edinp.min='0';edinp.step='1';edinp.placeholder='Days';edinp.style.cssText='flex:none;width:56px';
-    var eminp=document.createElement('input');eminp.type='number';eminp.min='0';eminp.step='1';eminp.placeholder='Months';eminp.style.cssText='flex:none;width:64px';
-    var eyinp=document.createElement('input');eyinp.type='number';eyinp.min='0';eyinp.step='1';eyinp.placeholder='Years';eyinp.style.cssText='flex:none;width:56px';
+    var edinp=document.createElement('input');edinp.type='number';edinp.min='0';edinp.step='1';edinp.placeholder='Days';edinp.style.cssText='flex:none;width:68px';
+    var eminp=document.createElement('input');eminp.type='number';eminp.min='0';eminp.step='1';eminp.placeholder='Months';eminp.style.cssText='flex:none;width:86px';
+    var eyinp=document.createElement('input');eyinp.type='number';eyinp.min='0';eyinp.step='1';eyinp.placeholder='Years';eyinp.style.cssText='flex:none;width:68px';
     var ebtn=document.createElement('button');ebtn.textContent='Extend validity';
     var enote=document.createElement('div');enote.className='extendnote';
     ebtn.onclick=function(){ extendValidity(s.shop, edinp.value, eminp.value, eyinp.value, vd, enote) };
