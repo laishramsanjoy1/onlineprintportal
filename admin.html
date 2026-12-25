@@ -51,6 +51,21 @@
   .broadcastrow button{background:var(--accent);color:#fff;white-space:nowrap}
   .selsendbtn{background:#fff;color:var(--accent);border:1px solid var(--accent-soft)}
   .selsendbtn:disabled{color:var(--muted);border-color:var(--line);cursor:not-allowed}
+  .logtogglebtn{background:#dc2626;border:none;color:#fff;font-weight:700;font-size:12px;padding:7px 12px;border-radius:999px;cursor:pointer}
+  .noticepanel{background:#fff;border-radius:22px;box-shadow:0 8px 22px rgba(124,58,237,.08);padding:18px 20px;margin:0 0 18px}
+  .noticepanelhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .noticepanelhead b{font-size:13px;color:var(--ink)}
+  .noticeclosebtn{background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:700}
+  .noticerow{background:var(--bg);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+  .noticerow .nhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+  .noticerow .nmsg{font-size:13.5px;color:var(--ink);margin:6px 0 8px;word-break:break-word}
+  .noticerow .nshops{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .nshopchip{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:#ece9f7;color:var(--muted)}
+  .nshopchip.delivered{background:#dbeafe;color:#1d4ed8}
+  .nshopchip.seen{background:#dcfce7;color:#15803d}
+  .ndelbtn{background:#fff;border:1px solid #fecaca;color:#b91c1c}
+  .noticeempty{font-size:13.5px;color:var(--muted);padding:14px 2px;text-align:center}
+  .noticeerr{color:#b91c1c;font-size:13px;margin-bottom:8px}
   .note{margin:0 0 22px;font-size:12px;color:var(--muted);line-height:1.5}
   .toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 14px;flex-wrap:wrap}
   .toolbar input{min-width:260px}
@@ -179,6 +194,12 @@
       <div class="extendnote" id="bcnote"></div>
     </div>
 
+    <div class="noticepanel hidden" id="noticepanel">
+      <div class="noticepanelhead"><b>Sent notices</b><button id="noticeclose" class="noticeclosebtn" type="button">Close</button></div>
+      <div id="noticeerr" class="noticeerr"></div>
+      <div id="noticelist"></div>
+    </div>
+
     <div id="expirewrap"></div>
 
     <h2 class="lh">Shops <span class="refreshedat" id="refreshedat"></span></h2>
@@ -261,6 +282,60 @@ function renderBanner(list){
   if(expired) box.appendChild(chip(expired+' shop'+(expired===1?'':'s')+' expired',false,focusExpiring));
   if(expiring) box.appendChild(chip(expiring+' shop'+(expiring===1?'':'s')+' expiring in \u2264 3 days',true,focusExpiring));
   if(offline) box.appendChild(chip(offline+' active shop'+(offline===1?'':'s')+' offline >24h',true,function(){$('filter').value='offline';renderShops(lastList)}));
+}
+function shopNameOf(sh){ for(var i=0;i<lastList.length;i++){ if(lastList[i].shop===sh) return lastList[i].name||sh } return sh }
+function renderNoticeList(log){
+  var box=$('noticelist'); box.innerHTML='';
+  if(!log.length){ box.innerHTML='<p class="noticeempty">Nothing sent yet.</p>'; return }
+  log.forEach(function(entry){
+    var row=document.createElement('div'); row.className='noticerow';
+    var head=document.createElement('div'); head.className='nhead';
+    var when=new Date(entry.t||0);
+    var ts=document.createElement('span'); ts.textContent=isNaN(when.getTime())?'':when.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+    var cnt=document.createElement('span'); cnt.textContent=(entry.shops||[]).length+' shop'+((entry.shops||[]).length===1?'':'s');
+    head.appendChild(ts); head.appendChild(cnt);
+    row.appendChild(head);
+    var msgLine=(entry.msg||'')+(entry.filename?(entry.msg?' \u2014 ':'')+'\uD83D\uDCCE '+entry.filename:'');
+    if(msgLine){ var m=document.createElement('div'); m.className='nmsg'; m.textContent=msgLine; row.appendChild(m); }
+    var chips=document.createElement('div'); chips.className='nshops';
+    (entry.shops||[]).forEach(function(sh){
+      var st=entry.seen&&entry.seen[sh]?'seen':(entry.delivered&&entry.delivered[sh]?'delivered':'sent');
+      var c=document.createElement('span'); c.className='nshopchip'+(st!=='sent'?' '+st:'');
+      c.textContent=shopNameOf(sh)+(st==='seen'?' \u2713\u2713':st==='delivered'?' \u2713':'');
+      c.title=st==='seen'?'Opened on their computer':st==='delivered'?'Reached their computer, not opened yet':'Sent, not yet reached their computer';
+      chips.appendChild(c);
+    });
+    row.appendChild(chips);
+    var del=document.createElement('button'); del.className='ndelbtn'; del.type='button'; del.textContent='Delete';
+    del.onclick=function(){
+      del.disabled=true; del.textContent='Deleting\u2026';
+      fetch(CLOUD+'?a=notifydelete&id='+encodeURIComponent(entry.id)+'&key='+encodeURIComponent(CURKEY)).then(function(r){return r.text()}).then(function(t){
+        if((t||'').trim()==='ok'){ row.remove(); if(!$('noticelist').children.length) $('noticelist').innerHTML='<p class="noticeempty">Nothing sent yet.</p>'; loadNoticeLog(); }
+        else { del.disabled=false; del.textContent='Delete'; alert('Could not delete that notice.'); }
+      }).catch(function(){ del.disabled=false; del.textContent='Delete'; alert('Could not reach the server.'); });
+    };
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+function loadNoticeLog(){
+  var key=CURKEY;
+  var open=!$('noticepanel').classList.contains('hidden');
+  if(open){ $('noticeerr').textContent='Loading\u2026'; $('noticelist').innerHTML=''; }
+  fetch(CLOUD+'?a=notifylog&key='+encodeURIComponent(key)).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    var j; try{j=JSON.parse(t)}catch(e){j=null}
+    if(!j||!j.ok){
+      if(open){
+        if(t==='ERR key') $('noticeerr').textContent='Wrong admin key.';
+        else if(t.indexOf('ERR')===0) $('noticeerr').textContent='The script needs redeploying (Apps Script: Manage deployments \u2192 pencil \u2192 New version \u2192 Deploy), or this is an old deployment URL.';
+        else $('noticeerr').textContent='Could not read the answer from the server.';
+      }
+      return;
+    }
+    $('logtoggle').textContent='Sent notices ('+(j.log||[]).length+')';
+    if(open){ $('noticeerr').textContent=''; renderNoticeList(j.log||[]); }
+  }).catch(function(){ if(open) $('noticeerr').textContent='Could not reach the server. Check the internet.' })
 }
 function rs(n){return '\u20b9'+Number(n||0).toLocaleString('en-IN')}
 function esc(s){return String(s==null?'':s)}
@@ -406,6 +481,7 @@ function go(){
     $('out').classList.remove('hidden');
     $('loginscreen').classList.add('hidden'); $('topbar').classList.remove('hidden');
     try{ if($('remember').checked) localStorage.setItem('sp_admin_key',key); else localStorage.removeItem('sp_admin_key') }catch(e){}
+    loadNoticeLog();
   }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
 }
 function logout(){
@@ -513,7 +589,7 @@ function sendAlert(shop,ainp,abtn,aphoto,aphotorow){
   if(file){
     sendImageNotice(shop,msg,file,key,null,function(ok){
       abtn.disabled=false;
-      if(ok){abtn.textContent='Sent';ainp.value='';aphoto.value='';aphotorow.innerHTML='';setTimeout(function(){abtn.textContent='Send alert'},1500)}
+      if(ok){abtn.textContent='Sent';ainp.value='';aphoto.value='';aphotorow.innerHTML='';setTimeout(function(){abtn.textContent='Send alert'},1500);loadNoticeLog()}
       else{abtn.textContent='Send alert';$('err').textContent='Could not send the file.'}
     });
     return;
@@ -521,7 +597,7 @@ function sendAlert(shop,ainp,abtn,aphoto,aphotorow){
   fetch(CLOUD+'?a=sendalert&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&msg='+encodeURIComponent(msg)).then(function(r){return r.text()}).then(function(t){
     t=(t||'').trim();
     abtn.disabled=false;
-    if(t==='ok'){abtn.textContent='Sent';ainp.value='';setTimeout(function(){abtn.textContent='Send alert'},1500)}
+    if(t==='ok'){abtn.textContent='Sent';ainp.value='';setTimeout(function(){abtn.textContent='Send alert'},1500);loadNoticeLog()}
     else{abtn.textContent='Send alert';$('err').textContent='Could not send the alert.'}
   }).catch(function(){abtn.disabled=false;abtn.textContent='Send alert';$('err').textContent='Could not reach the server. Check the internet.'})
 }
@@ -565,6 +641,7 @@ function sendBroadcast(shopsList){
     $('bcmsg').value=''; $('bcphoto').value=''; $('bcphotorow').innerHTML='';
     if(toSel){selected={};renderShops(lastList)}
     updateSelBar();
+    loadNoticeLog();
   }
   if(file){
     sendImageNotice(toSel?shopsList.join(','):'ALL',msg,file,key,note,function(j){ finish(!!j,j&&j.count) });
@@ -605,6 +682,14 @@ TEMPLATES.forEach(function(t){
   tb.onclick=function(){ $('bcmsg').value=t.text; $('bcmsg').focus() };
   $('bctemplates').appendChild(tb);
 });
+var logtoggleBtn=document.createElement('button');logtoggleBtn.id='logtoggle';logtoggleBtn.className='logtogglebtn';logtoggleBtn.type='button';logtoggleBtn.textContent='Sent notices';
+logtoggleBtn.onclick=function(){
+  var p=$('noticepanel');
+  if(p.classList.contains('hidden')){ p.classList.remove('hidden'); loadNoticeLog(); p.scrollIntoView({behavior:'smooth',block:'start'}); }
+  else { p.classList.add('hidden'); }
+};
+$('bctemplates').appendChild(logtoggleBtn);
+$('noticeclose').onclick=function(){ $('noticepanel').classList.add('hidden') };
 </script>
 </body>
 </html>
