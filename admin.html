@@ -17,7 +17,7 @@
   .row{display:flex;gap:8px}
   .loginscreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72vh;text-align:center;padding:20px}
   .logincard{background:#fff;border-radius:22px;box-shadow:0 14px 44px rgba(124,58,237,.16);padding:40px 34px;max-width:380px;width:100%}
-  .loginicon{width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 18px;box-shadow:0 8px 20px rgba(124,58,237,.3)}
+  .loginicon{width:88px;height:88px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 18px}
   .logincard h1{font-size:22px;margin:0 0 6px}
   .logincard p.sub{margin:0 0 26px}
   .keybox{display:flex;flex-direction:column;gap:6px;text-align:left}
@@ -25,14 +25,20 @@
   .rememberrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:600;cursor:pointer;margin-top:2px}
   .rememberrow input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
   .keybox input[type=password]{width:100%;padding:13px 14px;font-size:15px}
-  #go{width:100%;margin-top:6px;padding:7px 12px;font-size:12px}
-  #err{text-align:center;margin-top:4px}
+  #go,#otpsend,#otpverifybtn{width:100%;margin-top:6px;padding:7px 12px;font-size:12px}
+  #err,#otpaskerr,#otpentererr{text-align:center;margin-top:4px}
+  .otpswitchrow{text-align:center;margin-top:10px;font-size:12.5px}
+  .otpswitchrow a,.resendrow a{color:var(--accent);font-weight:700;text-decoration:none;cursor:pointer}
+  .emailline{text-align:center;font-size:13px;color:var(--ink);font-weight:600;margin:0 0 4px}
+  .otpboxes{display:flex;gap:8px;justify-content:center;margin:6px 0 4px}
+  .resendrow{text-align:center;font-size:12.5px;color:var(--muted);margin-top:14px}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
   .loggedinbox{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;color:var(--good)}
   .loggedinbox .dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block;margin-right:6px}
   .logoutbtn{background:#fff;color:#b91c1c;border:1px solid #fecaca;font-weight:700}
   input[type=password],input[type=text],input[type=number]{padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;color:var(--ink)}
   input[type=password],.keybox input[type=text]{flex:1}
+  .otpboxes input[type=text]{flex:none;width:42px;height:52px;text-align:center;font-size:22px;font-weight:700;padding:0}
   button{-webkit-appearance:none;-moz-appearance:none;appearance:none;box-sizing:border-box;height:40px;display:inline-flex;align-items:center;justify-content:center;width:auto;line-height:normal;border:none;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:12px;padding:0 16px;cursor:pointer}
   button:active{opacity:.85}
   #err{color:#b91c1c;font-size:13px;min-height:16px}
@@ -145,22 +151,47 @@
 <div class="page">
   <div class="loginscreen" id="loginscreen">
     <div class="logincard">
-      <div class="loginicon">🖨️</div>
+      <div class="loginicon"><img src="logo.png" alt="Online Self Printing" style="width:88px;height:88px;object-fit:contain"></div>
       <h1>Online Self Printing - Admin Panel</h1>
       <p class="sub">Your own numbers across every shop. Nobody else can see this page.</p>
-      <div class="keybox" id="keybox">
+      <div class="keybox" id="otpask">
+        <label class="keylabel">We'll email a 6-digit code to sklaikhuman@gmail.com</label>
+        <button id="otpsend">Send me a code</button>
+        <div id="otpaskerr"></div>
+        <div class="otpswitchrow"><a href="#" id="showkeylogin">Use your admin key instead</a></div>
+      </div>
+      <div class="keybox hidden" id="otpenter">
+        <p class="emailline" id="otpsentto">Code sent to sklaikhuman@gmail.com</p>
+        <div class="otpboxes">
+          <input type="text" maxlength="1" inputmode="numeric" class="otpdigit" id="otp0">
+          <input type="text" maxlength="1" inputmode="numeric" class="otpdigit" id="otp1">
+          <input type="text" maxlength="1" inputmode="numeric" class="otpdigit" id="otp2">
+          <input type="text" maxlength="1" inputmode="numeric" class="otpdigit" id="otp3">
+          <input type="text" maxlength="1" inputmode="numeric" class="otpdigit" id="otp4">
+          <input type="text" maxlength="1" inputmode="numeric" class="otpdigit" id="otp5">
+        </div>
+        <label class="rememberrow"><input type="checkbox" id="remember2" checked><span>Remember me on this computer</span></label>
+        <button id="otpverifybtn">View my dashboard</button>
+        <div id="otpentererr"></div>
+        <div class="resendrow">Code expires in <span id="otptimer">10:00</span> &nbsp;·&nbsp; <a href="#" id="resendcode">Resend code</a></div>
+      </div>
+      <div class="keybox hidden" id="keybox">
         <label class="keylabel" for="key">Admin key</label>
         <input id="key" type="password" placeholder="Enter your admin key" autocomplete="off">
         <label class="rememberrow"><input type="checkbox" id="remember" checked><span>Remember me on this computer</span></label>
         <button id="go">View my dashboard</button>
         <div id="err"></div>
+        <div class="otpswitchrow"><a href="#" id="showotplogin">Use email code instead</a></div>
       </div>
     </div>
   </div>
   <div class="topbar hidden" id="topbar">
-    <div>
-      <h1>Online Self Printing - Admin Panel</h1>
-      <p class="sub">Your own numbers across every shop. Nobody else can see this page.</p>
+    <div style="display:flex;align-items:center;gap:12px">
+      <img src="logo.png" alt="Online Self Printing" style="width:40px;height:40px;object-fit:contain;border-radius:9px;flex-shrink:0">
+      <div>
+        <h1>Online Self Printing - Admin Panel</h1>
+        <p class="sub">Your own numbers across every shop. Nobody else can see this page.</p>
+      </div>
     </div>
     <div class="loggedinbox" id="loggedinbox">
       <span><i class="dot"></i>Logged in</span>
@@ -306,13 +337,13 @@ function renderNoticeList(log){
       chips.appendChild(c);
     });
     row.appendChild(chips);
-    var del=document.createElement('button'); del.className='ndelbtn'; del.type='button'; del.textContent='Delete';
+    var del=document.createElement('button'); del.className='ndelbtn'; del.type='button'; del.textContent='\uD83D\uDDD1\uFE0F Delete';
     del.onclick=function(){
       del.disabled=true; del.textContent='Deleting\u2026';
       fetch(CLOUD+'?a=notifydelete&id='+encodeURIComponent(entry.id)+'&key='+encodeURIComponent(CURKEY)).then(function(r){return r.text()}).then(function(t){
         if((t||'').trim()==='ok'){ row.remove(); if(!$('noticelist').children.length) $('noticelist').innerHTML='<p class="noticeempty">Nothing sent yet.</p>'; loadNoticeLog(); }
-        else { del.disabled=false; del.textContent='Delete'; alert('Could not delete that notice.'); }
-      }).catch(function(){ del.disabled=false; del.textContent='Delete'; alert('Could not reach the server.'); });
+        else { del.disabled=false; del.textContent='\uD83D\uDDD1\uFE0F Delete'; alert('Could not delete that notice.'); }
+      }).catch(function(){ del.disabled=false; del.textContent='\uD83D\uDDD1\uFE0F Delete'; alert('Could not reach the server.'); });
     };
     row.appendChild(del);
     box.appendChild(row);
@@ -455,17 +486,17 @@ function renderShops(list){
   });
 }
 
-function go(){
-  var key=$('key').value.trim();
-  if(!key){$('err').textContent='Type the admin key.';return}
-  if(!CLOUD){$('err').textContent='config.js has no CLOUD_URL set.';return}
-  $('err').textContent='Checking…';
+/** does the actual login against a known-good admin key, whichever screen produced it (typed key or an email code
+    that was swapped for the real key); showErr displays on whichever screen is currently in use */
+function loginWithKey(key,remember,showErr){
+  if(!CLOUD){showErr('config.js has no CLOUD_URL set.');return}
+  showErr('Checking…');
   fetch(CLOUD+'?a=admin&key='+encodeURIComponent(key)).then(function(r){return r.text()}).then(function(t){
     t=(t||'').trim();
-    if(t.indexOf('ERR')===0){$('err').textContent='Wrong admin key.';$('out').classList.add('hidden');return}
-    var j; try{j=JSON.parse(t)}catch(e){$('err').textContent='Could not read the answer.';return}
+    if(t.indexOf('ERR')===0){showErr('Wrong admin key.');$('out').classList.add('hidden');return}
+    var j; try{j=JSON.parse(t)}catch(e){showErr('Could not read the answer.');return}
     CURKEY=key;
-    $('err').textContent='';
+    showErr('');
     $('s-shops').textContent=j.shops||0;
     $('s-orders').textContent=j.orders||0;
     $('s-rev').textContent=rs(j.revenue);
@@ -480,10 +511,74 @@ function go(){
     $('refreshedat').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
     $('out').classList.remove('hidden');
     $('loginscreen').classList.add('hidden'); $('topbar').classList.remove('hidden');
-    try{ if($('remember').checked) localStorage.setItem('sp_admin_key',key); else localStorage.removeItem('sp_admin_key') }catch(e){}
+    try{ if(remember) localStorage.setItem('sp_admin_key',key); else localStorage.removeItem('sp_admin_key') }catch(e){}
     loadNoticeLog();
-  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+  }).catch(function(){showErr('Could not reach the server. Check the internet.')})
 }
+function go(){
+  var key=$('key').value.trim();
+  if(!key){$('err').textContent='Type the admin key.';return}
+  loginWithKey(key,$('remember').checked,function(msg){$('err').textContent=msg});
+}
+var otpTimerInt=null;
+function otpDigits(){ var s=''; for(var i=0;i<6;i++) s+=($('otp'+i).value||'').trim(); return s; }
+function clearOtpBoxes(){ for(var i=0;i<6;i++) $('otp'+i).value=''; $('otp0').focus(); }
+function startOtpTimer(){
+  var secs=600;
+  if(otpTimerInt) clearInterval(otpTimerInt);
+  function tick(){
+    var m=Math.floor(secs/60), s=secs%60;
+    $('otptimer').textContent=m+':'+(s<10?'0':'')+s;
+    if(secs<=0){ clearInterval(otpTimerInt); $('otpentererr').textContent='Code expired. Press Resend code.'; }
+    secs--;
+  }
+  tick(); otpTimerInt=setInterval(tick,1000);
+}
+function requestOtp(fromResend){
+  var errEl=fromResend?$('otpentererr'):$('otpaskerr');
+  if(!CLOUD){errEl.textContent='config.js has no CLOUD_URL set.';return}
+  errEl.textContent='Sending…';
+  fetch(CLOUD+'?a=otprequest').then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    if(t==='ok'){
+      errEl.textContent='';
+      $('otpask').classList.add('hidden'); $('otpenter').classList.remove('hidden');
+      clearOtpBoxes(); startOtpTimer();
+    } else if(t.indexOf('ERR wait')===0){
+      errEl.textContent='Please wait '+t.split(' ')[2]+'s before requesting another code.';
+    } else { errEl.textContent='Could not send the code.'; }
+  }).catch(function(){errEl.textContent='Could not reach the server. Check the internet.'})
+}
+for(var oi=0;oi<6;oi++){ (function(idx){
+  var el=$('otp'+idx);
+  el.addEventListener('input',function(){
+    el.value=el.value.replace(/[^0-9]/g,'').slice(0,1);
+    if(el.value&&idx<5) $('otp'+(idx+1)).focus();
+  });
+  el.addEventListener('keydown',function(ev){
+    if(ev.key==='Backspace'&&!el.value&&idx>0) $('otp'+(idx-1)).focus();
+  });
+})(oi); }
+$('otpverifybtn').onclick=function(){
+  var code=otpDigits();
+  if(code.length<6){$('otpentererr').textContent='Enter all 6 digits.';return}
+  if(!CLOUD){$('otpentererr').textContent='config.js has no CLOUD_URL set.';return}
+  $('otpentererr').textContent='Checking…';
+  fetch(CLOUD+'?a=otpverify&code='+encodeURIComponent(code)).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    if(t==='ERR expired'){$('otpentererr').textContent='Code expired. Press Resend code.';return}
+    if(t==='ERR locked'){$('otpentererr').textContent='Too many wrong tries. Press Resend code for a new one.';return}
+    if(t.indexOf('ERR')===0){$('otpentererr').textContent='Wrong code.';clearOtpBoxes();return}
+    var j; try{j=JSON.parse(t)}catch(e){$('otpentererr').textContent='Could not read the answer.';return}
+    if(!j.ok||!j.key){$('otpentererr').textContent='Could not read the answer.';return}
+    if(otpTimerInt) clearInterval(otpTimerInt);
+    loginWithKey(j.key,$('remember2').checked,function(msg){$('otpentererr').textContent=msg});
+  }).catch(function(){$('otpentererr').textContent='Could not reach the server. Check the internet.'})
+};
+$('otpsend').onclick=function(){requestOtp(false)};
+$('resendcode').onclick=function(e){e.preventDefault();requestOtp(true)};
+$('showkeylogin').onclick=function(e){e.preventDefault();$('otpask').classList.add('hidden');$('otpenter').classList.add('hidden');$('keybox').classList.remove('hidden');$('key').focus();};
+$('showotplogin').onclick=function(e){e.preventDefault();$('keybox').classList.add('hidden');$('otpenter').classList.add('hidden');$('otpask').classList.remove('hidden');};
 function logout(){
   try{localStorage.removeItem('sp_admin_key')}catch(e){}
   CURKEY='';
@@ -676,7 +771,7 @@ $('selall').onclick=function(){ visibleShops().forEach(function(s){ selected[s.s
 $('selclear').onclick=function(){ selected={}; updateSelBar(); renderShops(lastList) };
 $('key').addEventListener('keydown',function(e){if(e.key==='Enter')go()});
 $('logout').onclick=logout;
-try{var sk=localStorage.getItem('sp_admin_key');if(sk){$('key').value=sk;go()}}catch(e){}
+try{var sk=localStorage.getItem('sp_admin_key');if(sk){loginWithKey(sk,true,function(msg){$('err').textContent=msg})}}catch(e){}
 TEMPLATES.forEach(function(t){
   var tb=document.createElement('button');tb.className='tmplbtn';tb.type='button';tb.textContent=t.label;
   tb.onclick=function(){ $('bcmsg').value=t.text; $('bcmsg').focus() };
