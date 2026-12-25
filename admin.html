@@ -531,7 +531,7 @@ function loginWithKey(key,remember,showErr){
     $('refreshedat').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
     $('out').classList.remove('hidden');
     $('loginscreen').classList.add('hidden'); $('topbar').classList.remove('hidden');
-    try{ if(remember) localStorage.setItem('sp_admin_key',key); else localStorage.removeItem('sp_admin_key') }catch(e){}
+    try{ if(remember===true) localStorage.setItem('sp_admin_key',key); else if(remember===false) localStorage.removeItem('sp_admin_key') }catch(e){}
     loadNoticeLog();
   }).catch(function(){showErr('Could not reach the server. Check the internet.')})
 }
@@ -539,6 +539,12 @@ function go(){
   var key=$('key').value.trim();
   if(!key){$('err').textContent='Type the admin key.';return}
   loginWithKey(key,$('remember').checked,function(msg){$('err').textContent=msg});
+}
+/* re-fetches the dashboard using the key that's already logged in (CURKEY) - used to refresh after an action like
+   toggling a shop active/inactive, instead of go() which only works by re-reading the (by-then-hidden) key box */
+function refreshDash(){
+  if(!CURKEY) return;
+  loginWithKey(CURKEY, undefined, function(msg){ showToast(msg) });
 }
 var otpTimerInt=null;
 function otpDigits(){ var s=''; for(var i=0;i<6;i++) s+=($('otp'+i).value||'').trim(); return s; }
@@ -613,7 +619,7 @@ function setActive(shop,on,onDone,btn){
   fetch(CLOUD+'?a=setactive&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&on='+(on?'1':'0')).then(function(r){return r.text()}).then(function(t){
     t=(t||'').trim();
     if(t!=='ok'){ if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.prevHtml} showToast('Could not change that shop.'); return }
-    go(); if(onDone) onDone();
+    refreshDash(); if(onDone) onDone();
   }).catch(function(){ if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.prevHtml} showToast('Could not reach the server. Check the internet.') })
 }
 function extendValidity(shop,daysIn,monthsIn,yearsIn,vd,enote){
@@ -704,7 +710,7 @@ function sendAlert(shop,ainp,abtn,aphoto,aphotorow){
     sendImageNotice(shop,msg,file,key,null,function(ok){
       abtn.disabled=false;
       if(ok){abtn.textContent='Sent';ainp.value='';aphoto.value='';aphotorow.innerHTML='';setTimeout(function(){abtn.textContent='Send alert'},1500);loadNoticeLog()}
-      else{abtn.textContent='Send alert';$('err').textContent='Could not send the file.'}
+      else{abtn.textContent='Send alert';showToast('Could not send the file.')}
     });
     return;
   }
@@ -712,27 +718,25 @@ function sendAlert(shop,ainp,abtn,aphoto,aphotorow){
     t=(t||'').trim();
     abtn.disabled=false;
     if(t==='ok'){abtn.textContent='Sent';ainp.value='';setTimeout(function(){abtn.textContent='Send alert'},1500);loadNoticeLog()}
-    else{abtn.textContent='Send alert';$('err').textContent='Could not send the alert.'}
-  }).catch(function(){abtn.disabled=false;abtn.textContent='Send alert';$('err').textContent='Could not reach the server. Check the internet.'})
+    else{abtn.textContent='Send alert';showToast('Could not send the alert.')}
+  }).catch(function(){abtn.disabled=false;abtn.textContent='Send alert';showToast('Could not reach the server. Check the internet.')})
 }
 function kickSeat(shop,seat){
   if(!confirm('Log out "'+seat+'" from shop '+shop+'? That computer will stop working there until someone presses Activate again.')) return;
   var key=CURKEY;
-  $('err').textContent='Logging out that computer…';
+  showToast('Logging out that computer…');
   fetch(CLOUD+'?a=kickseat&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)).then(function(r){return r.text()}).then(function(t){
     t=(t||'').trim();
-    if(t!=='ok'){$('err').textContent='Could not log that computer out.';return}
-    $('err').textContent='';
-    go();
-  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+    if(t!=='ok'){showToast('Could not log that computer out.');return}
+    refreshDash();
+  }).catch(function(){showToast('Could not reach the server. Check the internet.')})
 }
 function saveNote(shop,note){
   var key=CURKEY;
-  $('err').textContent='Saving note…';
   fetch(CLOUD+'?a=setnote&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&note='+encodeURIComponent(note)).then(function(r){return r.text()}).then(function(t){
     t=(t||'').trim();
-    $('err').textContent=t==='ok'?'':'Could not save the note.';
-  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+    showToast(t==='ok'?'Note saved.':'Could not save the note.');
+  }).catch(function(){showToast('Could not reach the server. Check the internet.')})
 }
 function sendBroadcast(shopsList){
   var toSel=!!shopsList;
@@ -769,7 +773,7 @@ function sendBroadcast(shopsList){
   }).catch(function(){$('bcsend').disabled=false;note.textContent='Could not reach the server. Check the internet.';note.style.color='#b91c1c'})
 }
 function exportCsv(){
-  if(!lastList.length){$('err').textContent='Nothing to export yet.';return}
+  if(!lastList.length){showToast('Nothing to export yet.');return}
   var rows=[['Shop phone','Name','Orders','Revenue','Active','Validity','Last seen','Computer','Note']];
   lastList.forEach(function(s){rows.push([s.shop,s.name||'',s.orders,s.revenue,s.active?'Active':'Disabled',s.validity||'',s.lastSeen||'',s.seat||'',s.note||''])});
   var csv=rows.map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n');
@@ -780,7 +784,7 @@ function exportCsv(){
 $('go').onclick=go;
 $('bcsend').onclick=function(){ sendBroadcast() };
 $('bcselsend').onclick=function(){ sendBroadcast(Object.keys(selected)) };
-$('refresh').onclick=go;
+$('refresh').onclick=refreshDash;
 $('exportcsv').onclick=exportCsv;
 $('search').addEventListener('input',function(){renderShops(lastList)});
 $('filter').addEventListener('change',function(){renderShops(lastList)});
