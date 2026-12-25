@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sent notices</title>
+<script src="config.js"></script>
+<style>
+  :root{--accent:#7c3aed;--accent-soft:#f1e9ff;--bg:#f6f5fb;--ink:#1f2130;--muted:#6b6f85;--line:#e7e4f3;--good:#16a34a;--bad:#b91c1c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg),#efeaf9);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+  .page{max-width:720px;margin:0 auto;padding:22px 20px 60px}
+  h1{font-size:19px;margin:0 0 4px}
+  p.sub{margin:0 0 18px;color:var(--muted);font-size:13px}
+  .keybox{display:flex;gap:8px;margin-bottom:18px}
+  .keybox input{flex:1;padding:0 12px;height:40px;box-sizing:border-box;border-radius:999px;border:1px solid var(--line);font-size:14px}
+  button{-webkit-appearance:none;-moz-appearance:none;appearance:none;box-sizing:border-box;height:40px;display:inline-flex;align-items:center;justify-content:center;width:auto;line-height:normal;border:none;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:12px;padding:0 16px;cursor:pointer}
+  button:active{opacity:.85}
+  .noticerow{background:#fff;border-radius:16px;box-shadow:0 6px 18px rgba(124,58,237,.07);padding:14px 16px;margin-bottom:12px}
+  .nhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+  .nmsg{font-size:13.5px;color:var(--ink);margin:6px 0 8px;word-break:break-word}
+  .nshops{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .nshopchip{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:#ece9f7;color:var(--muted)}
+  .nshopchip.delivered{background:#dbeafe;color:#1d4ed8}
+  .nshopchip.seen{background:#dcfce7;color:#15803d}
+  .ndelbtn{background:#fff;border:1px solid #fecaca;color:var(--bad);font-size:12px;padding:7px 12px}
+  .empty{font-size:13.5px;color:var(--muted);padding:20px 2px;text-align:center}
+  #err{color:var(--bad);font-size:13px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Sent notices</h1>
+  <p class="sub">Everything sent from the admin page, and whether each shop received or opened it.</p>
+  <div class="keybox hidden" id="keybox">
+    <input id="key" type="password" placeholder="Admin key">
+    <button id="go">Load</button>
+  </div>
+  <div id="err"></div>
+  <div id="list"></div>
+</div>
+<script>
+var CLOUD=(window.CLOUD_URL||'').replace(/\/$/,'');
+function $(id){return document.getElementById(id)}
+function qs(name){var m=new RegExp('[?&]'+name+'=([^&]*)').exec(location.search);return m?decodeURIComponent(m[1]):''}
+var KEY=qs('key');
+if(!KEY){ try{KEY=sessionStorage.getItem('sp_admin_key_session')||''}catch(e){} }
+if(!KEY){ try{KEY=localStorage.getItem('sp_admin_key')||''}catch(e){} }
+var shopNames={};
+
+document.addEventListener('contextmenu',function(e){ e.preventDefault() });
+document.addEventListener('keydown',function(e){
+  var k=(e.key||'').toLowerCase();
+  if(k==='f12'||(e.ctrlKey&&e.shiftKey&&(k==='i'||k==='j'||k==='c'))||(e.ctrlKey&&(k==='u'||k==='s'))){ e.preventDefault() }
+});
+
+function load(){
+  if(!KEY){$('keybox').classList.remove('hidden');return}
+  if(!CLOUD){$('err').textContent='config.js has no CLOUD_URL set.';return}
+  $('err').textContent='Loading\u2026';
+  fetch(CLOUD+'?a=admin&key='+encodeURIComponent(KEY)).then(function(r){return r.text()}).then(function(t){
+    try{var j=JSON.parse((t||'').trim());(j.list||[]).forEach(function(s){shopNames[s.shop]=s.name||s.shop})}catch(e){}
+  }).catch(function(){}).then(function(){
+    return fetch(CLOUD+'?a=notifylog&key='+encodeURIComponent(KEY)).then(function(r){return r.text()});
+  }).then(function(t){
+    t=(t||'').trim();
+    var j; try{j=JSON.parse(t)}catch(e){j=null}
+    if(!j||!j.ok){
+      if(t==='ERR key') $('err').textContent='Wrong admin key.';
+      else if(t.indexOf('ERR')===0) $('err').textContent='The script needs redeploying (Apps Script: Manage deployments \u2192 pencil \u2192 New version \u2192 Deploy), or this is an old deployment URL.';
+      else $('err').textContent='Could not reach the server. Check the internet.';
+      return;
+    }
+    $('err').textContent='';
+    render(j.log||[]);
+  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+}
+function render(log){
+  var box=$('list'); box.innerHTML='';
+  if(!log.length){ box.innerHTML='<p class="empty">Nothing sent yet.</p>'; return }
+  log.forEach(function(entry){
+    var row=document.createElement('div'); row.className='noticerow';
+    var head=document.createElement('div'); head.className='nhead';
+    var when=new Date(entry.t||0);
+    var ts=document.createElement('span'); ts.textContent=isNaN(when.getTime())?'':when.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+    var cnt=document.createElement('span'); cnt.textContent=(entry.shops||[]).length+' shop'+((entry.shops||[]).length===1?'':'s');
+    head.appendChild(ts); head.appendChild(cnt);
+    row.appendChild(head);
+    var msgLine=(entry.msg||'')+(entry.filename?(entry.msg?' \u2014 ':'')+'\uD83D\uDCCE '+entry.filename:'');
+    if(msgLine){ var m=document.createElement('div'); m.className='nmsg'; m.textContent=msgLine; row.appendChild(m); }
+    var chips=document.createElement('div'); chips.className='nshops';
+    (entry.shops||[]).forEach(function(sh){
+      var st=entry.seen&&entry.seen[sh]?'seen':(entry.delivered&&entry.delivered[sh]?'delivered':'sent');
+      var c=document.createElement('span'); c.className='nshopchip'+(st!=='sent'?' '+st:'');
+      c.textContent=(shopNames[sh]||sh)+(st==='seen'?' \u2713\u2713':st==='delivered'?' \u2713':'');
+      c.title=st==='seen'?'Opened on their computer':st==='delivered'?'Reached their computer, not opened yet':'Sent, not yet reached their computer';
+      chips.appendChild(c);
+    });
+    row.appendChild(chips);
+    var del=document.createElement('button'); del.className='ndelbtn'; del.textContent='Delete';
+    del.onclick=function(){
+      del.disabled=true; del.textContent='Deleting\u2026';
+      fetch(CLOUD+'?a=notifydelete&id='+encodeURIComponent(entry.id)+'&key='+encodeURIComponent(KEY)).then(function(r){return r.text()}).then(function(t){
+        if((t||'').trim()==='ok'){ row.remove(); if(!$('list').children.length) $('list').innerHTML='<p class="empty">Nothing sent yet.</p>'; }
+        else { del.disabled=false; del.textContent='Delete'; alert('Could not delete that notice.'); }
+      }).catch(function(){ del.disabled=false; del.textContent='Delete'; alert('Could not reach the server.'); });
+    };
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+$('go').onclick=function(){ KEY=$('key').value.trim(); if(KEY){ $('keybox').classList.add('hidden'); load(); } };
+$('key').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()});
+load();
+</script>
+</body>
+</html>

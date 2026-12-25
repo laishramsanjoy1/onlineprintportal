@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Online Self Printing - Admin Panel</title>
+<script src="config.js"></script>
+<style>
+  :root{--accent:#7c3aed;--accent-soft:#f1e9ff;--bg:#f6f5fb;--ink:#1f2130;--muted:#6b6f85;--line:#e7e4f3;--good:#16a34a;--warn:#b45309;--warn-soft:#fef3c7}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg),#efeaf9);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+  .page{max-width:1580px;margin:0 auto;padding:28px 36px 60px}
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:24px;margin:0 0 4px}
+  p.sub{margin:0;color:var(--muted);font-size:13.5px}
+  .row{display:flex;gap:8px}
+  .loginscreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72vh;text-align:center;padding:20px}
+  .logincard{background:#fff;border-radius:22px;box-shadow:0 14px 44px rgba(124,58,237,.16);padding:40px 34px;max-width:380px;width:100%}
+  .loginicon{width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 18px;box-shadow:0 8px 20px rgba(124,58,237,.3)}
+  .logincard h1{font-size:22px;margin:0 0 6px}
+  .logincard p.sub{margin:0 0 26px}
+  .keybox{display:flex;flex-direction:column;gap:6px;text-align:left}
+  .keylabel{font-size:12.5px;font-weight:700;color:var(--muted)}
+  .rememberrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:600;cursor:pointer;margin-top:2px}
+  .rememberrow input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .keybox input[type=password]{width:100%;padding:13px 14px;font-size:15px}
+  #go{width:100%;margin-top:6px;padding:7px 12px;font-size:12px}
+  #err{text-align:center;margin-top:4px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+  .loggedinbox{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;color:var(--good)}
+  .loggedinbox .dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block;margin-right:6px}
+  .logoutbtn{background:#fff;color:#b91c1c;border:1px solid #fecaca;font-weight:700}
+  input[type=password],input[type=text],input[type=number]{padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;color:var(--ink)}
+  input[type=password],.keybox input[type=text]{flex:1}
+  button{-webkit-appearance:none;-moz-appearance:none;appearance:none;box-sizing:border-box;height:40px;display:inline-flex;align-items:center;justify-content:center;width:auto;line-height:normal;border:none;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:12px;padding:0 16px;cursor:pointer}
+  button:active{opacity:.85}
+  #err{color:#b91c1c;font-size:13px;min-height:16px}
+  .hidden{display:none}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:6px}
+  @media (max-width:1040px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:#fff;box-shadow:0 8px 22px rgba(124,58,237,.08);border-radius:20px;padding:20px 18px;text-align:center}
+  .stat b{display:block;font-size:30px;color:var(--accent);line-height:1.1}
+  .stat span{font-size:12.5px;color:var(--muted);font-weight:600}
+  .disabledline{margin:4px 0 10px;font-size:13px;color:var(--muted)}
+  .broadcastbox{background:#fff;border-radius:22px;box-shadow:0 8px 22px rgba(124,58,237,.08);padding:18px 20px;margin:4px 0 18px}
+  .broadcastbox b{font-size:13px;color:var(--ink)}
+  .broadcastrow{display:flex;gap:8px;margin-top:8px;align-items:center}
+  .broadcastrow input{flex:1}
+  .broadcastrow button{background:var(--accent);color:#fff;white-space:nowrap}
+  .selsendbtn{background:#fff;color:var(--accent);border:1px solid var(--accent-soft)}
+  .selsendbtn:disabled{color:var(--muted);border-color:var(--line);cursor:not-allowed}
+  .note{margin:0 0 22px;font-size:12px;color:var(--muted);line-height:1.5}
+  .toolbar{display:flex;gap:10px;align-items:center;margin:6px 0 14px;flex-wrap:wrap}
+  .toolbar input{min-width:260px}
+  .toolbar .spacer{flex:1}
+  #refresh,#exportcsv,.toolbtn{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+  #refresh{color:var(--accent);border-color:var(--accent-soft)}
+  .toolbar select{box-sizing:border-box;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink)}
+  h2.lh{font-size:15px;margin:22px 0 10px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .refreshedat{font-size:11.5px;color:var(--muted);font-weight:400}
+  .alertbanner{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
+  .alertchip{background:#fee2e2;color:#b91c1c;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;border:none}
+  .alertchip.warn{background:var(--warn-soft);color:var(--warn)}
+  .templates{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .tmplbtn{background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;border:none}
+  .templates:not(#bctemplates) .tmplbtn{flex:1;text-align:center}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1f2130;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50}
+  .toast button{background:var(--accent);color:#fff;font-size:12px;padding:7px 12px;border-radius:999px}
+  .expirebox{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;margin-bottom:4px}
+  .expirerow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--warn-soft);border-radius:10px;padding:8px 10px}
+  .expirerow.bad{background:#fee2e2}
+  .expirerow .en{font-size:13px;font-weight:700;color:var(--ink)}
+  .expirerow .ev{font-size:11.5px;color:var(--warn)}
+  .expirerow.bad .ev{color:#b91c1c}
+  .wabtn{background:#16a34a;color:#fff;font-size:12px;padding:7px 12px;border-radius:999px;white-space:nowrap}
+  .shoplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;align-items:start}
+  .shop{background:#fff;padding:16px 18px;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px rgba(124,58,237,.06)}
+  .shop .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .pickbox{width:17px;height:17px;flex:none;accent-color:var(--accent);cursor:pointer}
+  .nmwrap{flex:1;min-width:0}
+  .shop .nm{font-weight:700;font-size:15px;color:var(--ink)}
+  .shop .ph{font-size:12.5px;color:var(--muted)}
+  .shop .nums{text-align:right}
+  .shop .nums b{display:block;font-size:14px;color:var(--accent)}
+  .shop .nums span{font-size:11.5px;color:var(--muted)}
+  .shop .bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .valid{font-size:11.5px;font-weight:600}
+  .valid.ok{color:var(--good)}
+  .valid.bad{color:#b91c1c}
+  .valid.mute{color:var(--muted)}
+  .togglewrap{box-sizing:border-box;height:40px;display:flex;align-items:center;gap:8px;cursor:pointer;background:#fff;border:1px solid var(--line);padding:0 14px;border-radius:999px}
+  .switch{width:28px;height:14px;border-radius:999px;position:relative;flex:none;transition:background .15s}
+  .switch.on{background:var(--good)}
+  .switch.off{background:#dc2626}
+  .switch .knob{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+  .switch.on .knob{left:16px}
+  .togglewrap .tlabel{font-size:11px;font-weight:700}
+  .togglewrap.on .tlabel{color:#15803d}
+  .togglewrap.off .tlabel{color:#b91c1c}
+  .meta{display:flex;gap:10px;margin-top:8px;font-size:11.5px;color:var(--muted);flex-wrap:wrap;align-items:center}
+  .meta b{color:var(--ink);font-weight:600}
+  .kickbtn{background:#fff;color:#b91c1c;border:1px solid #fecaca;font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer}
+  .notewrap{margin-top:10px;display:flex;gap:6px}
+  .notewrap input{flex:1;min-width:0;font-size:12.5px;padding:7px 9px;border-radius:9px}
+  .notewrap button{flex:none;min-width:112px;padding:7px 12px;font-size:12px;border-radius:999px}
+  .empty{font-size:13px;color:var(--muted);padding:6px 2px;grid-column:1/-1}
+  .statusline{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-top:8px}
+  .statusline .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .statusline.on .dot{background:var(--good)}
+  .statusline.on{color:var(--good)}
+  .statusline.off .dot{background:#b91c1c}
+  .statusline.off{color:#b91c1c}
+  .extendwrap{margin-top:8px;display:flex;gap:6px;align-items:center}
+  .extendwrap input{flex:1;min-width:0;font-size:12.5px;padding:7px 9px;border-radius:9px}
+  .extendwrap button{padding:7px 12px;font-size:12px;border-radius:999px;background:#fff;color:var(--accent);border:1px solid var(--accent-soft)}
+  .extendnote{font-size:11px;color:var(--muted);margin-top:2px}
+  .alertwrap{margin-top:8px;display:flex;gap:6px}
+  .alertwrap input{font-size:12.5px;padding:7px 9px;border-radius:9px;flex:1;min-width:0}
+  .alertwrap button{flex:none;min-width:112px;padding:7px 12px;font-size:12px;border-radius:999px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .photobtn{box-sizing:border-box;height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:19px;line-height:1;cursor:pointer;white-space:nowrap;flex:none}
+  .broadcastrow .photobtn{padding:0 16px;font-size:19px;line-height:1;border-radius:999px}
+  .photopreviewrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .photopreviewrow img{height:48px;border-radius:8px;border:1px solid var(--line)}
+  .photopreviewrow .rmphoto{font-size:12px;color:#b91c1c;background:#fff;border:1px solid #fecaca;padding:7px 12px;border-radius:999px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="loginscreen" id="loginscreen">
+    <div class="logincard">
+      <div class="loginicon">🖨️</div>
+      <h1>Online Self Printing - Admin Panel</h1>
+      <p class="sub">Your own numbers across every shop. Nobody else can see this page.</p>
+      <div class="keybox" id="keybox">
+        <label class="keylabel" for="key">Admin key</label>
+        <input id="key" type="password" placeholder="Enter your admin key" autocomplete="off">
+        <label class="rememberrow"><input type="checkbox" id="remember" checked><span>Remember me on this computer</span></label>
+        <button id="go">View my dashboard</button>
+        <div id="err"></div>
+      </div>
+    </div>
+  </div>
+  <div class="topbar hidden" id="topbar">
+    <div>
+      <h1>Online Self Printing - Admin Panel</h1>
+      <p class="sub">Your own numbers across every shop. Nobody else can see this page.</p>
+    </div>
+    <div class="loggedinbox" id="loggedinbox">
+      <span><i class="dot"></i>Logged in</span>
+      <button id="logout" class="logoutbtn">Logout</button>
+    </div>
+  </div>
+  <div id="out" class="hidden">
+    <div class="grid">
+      <div class="stat"><b id="s-shops">0</b><span>Shops ever</span></div>
+      <div class="stat"><b id="s-orders">0</b><span>Orders ever</span></div>
+      <div class="stat"><b id="s-rev">₹0</b><span>Revenue (est.)</span></div>
+      <div class="stat"><b id="s-yrev">₹0</b><span>Yesterday revenue</span></div>
+      <div class="stat"><b id="s-today">0</b><span>Orders today</span></div>
+    </div>
+    <div class="disabledline" id="disabledline"></div>
+    <p class="note">Revenue is an estimate: UPI and Cash orders are the amount the customer stated, not independently verified. Gateway (Razorpay/Cashfree) orders are verified.</p>
+
+    <div class="alertbanner" id="alertbanner"></div>
+
+    <div class="broadcastbox">
+      <b>Send a notice</b>
+      <div class="broadcastrow">
+        <input id="bcmsg" type="text" placeholder="Message to send (optional with a file)">
+        <label class="photobtn" for="bcphoto" title="Attach a photo or file">📎</label>
+        <input id="bcphoto" type="file" class="hidden">
+        <button id="bcsend">Send to all shops</button>
+        <button id="bcselsend" class="selsendbtn hidden">Send to selected (0)</button>
+      </div>
+      <div class="photopreviewrow" id="bcphotorow"></div>
+      <div class="templates" id="bctemplates"></div>
+      <div class="extendnote" id="bcnote"></div>
+    </div>
+
+    <div id="expirewrap"></div>
+
+    <h2 class="lh">Shops <span class="refreshedat" id="refreshedat"></span></h2>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="Search by name or phone">
+      <select id="filter">
+        <option value="all">All shops</option>
+        <option value="active">Active only</option>
+        <option value="inactive">Inactive only</option>
+        <option value="offline">Offline &gt;24h</option>
+      </select>
+      <select id="sort">
+        <option value="orders">Sort: most orders</option>
+        <option value="days">Sort: days left</option>
+        <option value="seen">Sort: last seen</option>
+        <option value="name">Sort: name</option>
+      </select>
+      <button id="selall" class="toolbtn">Select all</button>
+      <button id="selclear" class="toolbtn">Clear selection</button>
+      <div class="spacer"></div>
+      <button id="refresh">Refresh</button>
+      <button id="exportcsv">Export as CSV</button>
+    </div>
+    <div class="shoplist" id="shoplist"></div>
+  </div>
+</div>
+<script>
+var $=function(id){return document.getElementById(id)};
+var CLOUD=window.CLOUD_URL||'';
+var lastList=[];
+var selected={};
+var CURKEY='';  /* Sanjoy: the key that actually logged in successfully - never the live, possibly-edited contents of the key box */
+var TEMPLATES=[
+  {label:'Validity expiring',text:'Your licence is expiring soon. Please renew to avoid any interruption.'},
+  {label:'Server maintenance',text:'We will be doing server maintenance tonight — the software may be briefly unavailable.'},
+  {label:'Update available',text:'A new update is available for your software. Please restart it to get the update.'}
+];
+var lastAction=null; // {shop, prevActive} for undo
+function updateSelBar(){
+  var n=Object.keys(selected).length;
+  var btn=$('bcselsend');
+  btn.textContent='Send to selected ('+n+')';
+  btn.disabled=n===0;
+  btn.classList.toggle('hidden',n===0);
+}
+function visibleShops(){
+  var q=($('search').value||'').trim().toLowerCase();
+  var filt=$('filter').value;
+  return lastList.filter(function(s){
+    if(q && (s.name||'').toLowerCase().indexOf(q)<0 && s.shop.indexOf(q)<0) return false;
+    if(filt==='active' && !s.active) return false;
+    if(filt==='inactive' && s.active) return false;
+    if(filt==='offline' && !(typeof s.lastSeenMs==='number' && (Date.now()-s.lastSeenMs)>24*3600*1000)) return false;
+    return true;
+  });
+}
+function showToast(msg,undoFn){
+  var old=document.getElementById('toast'); if(old) old.remove();
+  var t=document.createElement('div');t.id='toast';t.className='toast';
+  var sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);
+  if(undoFn){
+    var ub=document.createElement('button');ub.textContent='Undo';
+    ub.onclick=function(){ t.remove(); undoFn() };
+    t.appendChild(ub);
+  }
+  document.body.appendChild(t);
+  setTimeout(function(){ if(t.parentNode) t.remove() },6000);
+}
+function renderBanner(list){
+  var box=$('alertbanner'); box.innerHTML='';
+  var expiring=list.filter(function(s){return typeof s.daysLeft==='number' && s.daysLeft<=3 && s.daysLeft>=0}).length;
+  var expired=list.filter(function(s){return typeof s.daysLeft==='number' && s.daysLeft<0}).length;
+  var offline=list.filter(function(s){return s.active && typeof s.lastSeenMs==='number' && (Date.now()-s.lastSeenMs)>24*3600*1000}).length;
+  function chip(text,warn,onclick){
+    var c=document.createElement('button');c.type='button';c.className='alertchip'+(warn?' warn':'');c.textContent=text;
+    c.onclick=onclick;
+    return c;
+  }
+  var focusExpiring=function(){ $('search').value=''; $('filter').value='all'; renderShops(lastList); var el=document.querySelector('.expirebox'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}) };
+  if(expired) box.appendChild(chip(expired+' shop'+(expired===1?'':'s')+' expired',false,focusExpiring));
+  if(expiring) box.appendChild(chip(expiring+' shop'+(expiring===1?'':'s')+' expiring in \u2264 3 days',true,focusExpiring));
+  if(offline) box.appendChild(chip(offline+' active shop'+(offline===1?'':'s')+' offline >24h',true,function(){$('filter').value='offline';renderShops(lastList)}));
+}
+function rs(n){return '\u20b9'+Number(n||0).toLocaleString('en-IN')}
+function esc(s){return String(s==null?'':s)}
+
+function waLink(shop,name,validity){
+  var msg='Hi'+(name?' '+name:'')+', your Online Self Printing licence '+(validity||'needs renewing')+'. Please renew soon to avoid any interruption. - Sklai Khuman';
+  return 'https://wa.me/91'+shop+'?text='+encodeURIComponent(msg);
+}
+
+function renderExpiring(list){
+  var box=$('expirewrap'); box.innerHTML='';
+  var soon=list.filter(function(s){return typeof s.daysLeft==='number' && s.daysLeft<=30});
+  if(!soon.length) return;
+  soon.sort(function(a,b){return a.daysLeft-b.daysLeft});
+  var h=document.createElement('h2'); h.className='lh'; h.textContent='Expiring soon';
+  box.appendChild(h);
+  var wrap=document.createElement('div'); wrap.className='expirebox';
+  soon.forEach(function(s){
+    var row=document.createElement('div'); row.className='expirerow'+(s.daysLeft<0?' bad':'');
+    var left=document.createElement('div');
+    var en=document.createElement('div'); en.className='en'; en.textContent=(s.name||s.shop);
+    var ev=document.createElement('div'); ev.className='ev'; ev.textContent=s.daysLeft<0?('Expired '+Math.abs(s.daysLeft)+' day'+(Math.abs(s.daysLeft)===1?'':'s')+' ago'):(s.daysLeft===0?'Expires today':s.daysLeft+' day'+(s.daysLeft===1?'':'s')+' left');
+    left.appendChild(en); left.appendChild(ev);
+    var a=document.createElement('a'); a.href=waLink(s.shop,s.name,s.validity); a.target='_blank'; a.rel='noopener';
+    var btn=document.createElement('button'); btn.className='wabtn'; btn.textContent='Remind';
+    a.appendChild(btn);
+    row.appendChild(left); row.appendChild(a);
+    wrap.appendChild(row);
+  });
+  box.appendChild(wrap);
+}
+
+function renderShops(list){
+  var box=$('shoplist'); box.innerHTML='';
+  var filtered=visibleShops();
+  var sortBy=$('sort').value;
+  var sorted=filtered.slice();
+  if(sortBy==='days') sorted.sort(function(a,b){var ad=typeof a.daysLeft==='number'?a.daysLeft:Infinity,bd=typeof b.daysLeft==='number'?b.daysLeft:Infinity;return ad-bd});
+  else if(sortBy==='seen') sorted.sort(function(a,b){var av=typeof a.lastSeenMs==='number'?a.lastSeenMs:-1,bv=typeof b.lastSeenMs==='number'?b.lastSeenMs:-1;return av-bv});
+  else if(sortBy==='name') sorted.sort(function(a,b){return (a.name||a.shop).localeCompare(b.name||b.shop)});
+  else sorted.sort(function(a,b){return b.orders-a.orders});
+  if(!sorted.length){box.appendChild(Object.assign(document.createElement('p'),{className:'empty',textContent:'No shop matches that.'}));return}
+  sorted.forEach(function(s){
+    var row=document.createElement('div');row.className='shop';
+    var top=document.createElement('div');top.className='top';
+    var pick=document.createElement('input');pick.type='checkbox';pick.className='pickbox';pick.checked=!!selected[s.shop];
+    pick.onchange=function(shopNo){ return function(){ if(this.checked) selected[shopNo]=true; else delete selected[shopNo]; updateSelBar() } }(s.shop);
+    var left=document.createElement('div');left.className='nmwrap';
+    var nm=document.createElement('div');nm.className='nm';nm.textContent=s.name||'(no name set)';
+    var ph=document.createElement('div');ph.className='ph';ph.textContent=s.shop;
+    left.appendChild(nm);left.appendChild(ph);
+    var right=document.createElement('div');right.className='nums';
+    var b=document.createElement('b');b.textContent=s.orders+' order'+(s.orders===1?'':'s');
+    var sp=document.createElement('span');sp.textContent=rs(s.revenue);
+    right.appendChild(b);right.appendChild(sp);
+    top.appendChild(pick);top.appendChild(left);top.appendChild(right);
+
+    var bottom=document.createElement('div');bottom.className='bottom';
+    var vd=document.createElement('div');
+    var vtext=s.validity||'';
+    vd.className='valid '+(vtext.indexOf('Expired')===0||vtext==='Unrecognised key'?'bad':vtext.indexOf('Valid')===0||vtext==='Lifetime'?'ok':'mute');
+    vd.textContent=vtext;
+    var tbtn=document.createElement('button');tbtn.className='togglewrap '+(s.active?'on':'off');tbtn.title=s.active?'Click to deactivate this user':'Click to activate this user';
+    tbtn.innerHTML='<span class="switch '+(s.active?'on':'off')+'"><span class="knob"></span></span><span class="tlabel">'+(s.active?'Active':'Inactive')+'</span>';
+    tbtn.onclick=function(){
+      var shopNo=s.shop, name=s.name||s.shop, wasActive=s.active;
+      if(wasActive){ if(!confirm('Deactivate '+name+'? Their software will stop working until you activate them again.')) return; }
+      setActive(shopNo, !wasActive, function(){ showToast(name+' '+(wasActive?'deactivated':'activated')+'.', function(){ setActive(shopNo, wasActive) }) });
+    };
+    bottom.appendChild(vd);bottom.appendChild(tbtn);
+
+    var status=document.createElement('div');status.className='statusline '+(s.active?'on':'off');
+    status.innerHTML='<span class="dot"></span>Current status: '+(s.active?'Active':'Inactive');
+
+    var ew=document.createElement('div');ew.className='extendwrap';
+    var einp=document.createElement('input');einp.type='number';einp.min='0.5';einp.step='0.5';einp.placeholder='Months';
+    var ebtn=document.createElement('button');ebtn.textContent='Extend validity';
+    var enote=document.createElement('div');enote.className='extendnote';
+    ebtn.onclick=function(){ extendValidity(s.shop, einp.value, vd, enote) };
+    ew.appendChild(einp);ew.appendChild(ebtn);
+
+    var meta=document.createElement('div');meta.className='meta';
+    var seenSpan=document.createElement('span');seenSpan.innerHTML='<b>'+(s.lastSeen==='Online now'?'🟢 Online now':esc(s.lastSeen))+'</b>';
+    meta.appendChild(seenSpan);
+    if(s.seat){
+      var seatSpan=document.createElement('span');seatSpan.textContent='On: '+s.seat;meta.appendChild(seatSpan);
+      var kbtn=document.createElement('button');kbtn.className='kickbtn';kbtn.textContent='Log out this computer';
+      kbtn.onclick=function(){ kickSeat(s.shop, s.seat) };
+      meta.appendChild(kbtn);
+    }
+
+    var nw=document.createElement('div');nw.className='notewrap';
+    var ninp=document.createElement('input');ninp.type='text';ninp.placeholder='Note (e.g. paid till March)';ninp.value=s.note||'';
+    var nbtn=document.createElement('button');nbtn.textContent='Save';
+    nbtn.onclick=function(){ saveNote(s.shop, ninp.value) };
+    nw.appendChild(ninp);nw.appendChild(nbtn);
+
+    var aw=document.createElement('div');aw.className='alertwrap';
+    var ainp=document.createElement('input');ainp.type='text';ainp.placeholder='Message to this shop owner';
+    var aphotoId='aphoto_'+s.shop;
+    var aphotoLbl=document.createElement('label');aphotoLbl.className='photobtn';aphotoLbl.htmlFor=aphotoId;aphotoLbl.textContent='📎';aphotoLbl.title='Attach a photo or file';
+    var aphoto=document.createElement('input');aphoto.type='file';aphoto.id=aphotoId;aphoto.className='hidden';
+    var abtn=document.createElement('button');abtn.textContent='Send alert';
+    var aphotorow=document.createElement('div');aphotorow.className='photopreviewrow';
+    aphoto.onchange=function(){ showPhotoPreview(aphoto, aphotorow) };
+    abtn.onclick=function(){ sendAlert(s.shop, ainp, abtn, aphoto, aphotorow) };
+    aw.appendChild(ainp);aw.appendChild(aphotoLbl);aw.appendChild(aphoto);aw.appendChild(abtn);
+
+    var atpl=document.createElement('div');atpl.className='templates';
+    TEMPLATES.forEach(function(t){
+      var tb=document.createElement('button');tb.className='tmplbtn';tb.type='button';tb.textContent=t.label;
+      tb.onclick=function(){ ainp.value=t.text; ainp.focus() };
+      atpl.appendChild(tb);
+    });
+
+    row.appendChild(top);row.appendChild(bottom);row.appendChild(status);row.appendChild(ew);row.appendChild(enote);row.appendChild(meta);row.appendChild(nw);row.appendChild(aw);row.appendChild(aphotorow);row.appendChild(atpl);box.appendChild(row)
+  });
+}
+
+function go(){
+  var key=$('key').value.trim();
+  if(!key){$('err').textContent='Type the admin key.';return}
+  if(!CLOUD){$('err').textContent='config.js has no CLOUD_URL set.';return}
+  $('err').textContent='Checking…';
+  fetch(CLOUD+'?a=admin&key='+encodeURIComponent(key)).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    if(t.indexOf('ERR')===0){$('err').textContent='Wrong admin key.';$('out').classList.add('hidden');return}
+    var j; try{j=JSON.parse(t)}catch(e){$('err').textContent='Could not read the answer.';return}
+    CURKEY=key;
+    $('err').textContent='';
+    $('s-shops').textContent=j.shops||0;
+    $('s-orders').textContent=j.orders||0;
+    $('s-rev').textContent=rs(j.revenue);
+    $('s-yrev').textContent=rs(j.yesterdayRev);
+    $('s-today').textContent=j.today||0;
+    var list=j.list||[]; lastList=list;
+    var disabledCount=list.filter(function(s){return !s.active}).length;
+    $('disabledline').textContent=disabledCount?(disabledCount+' of '+list.length+' shop'+(list.length===1?'':'s')+' disabled'):'';
+    renderExpiring(list);
+    renderBanner(list);
+    renderShops(list);
+    $('refreshedat').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    $('out').classList.remove('hidden');
+    $('loginscreen').classList.add('hidden'); $('topbar').classList.remove('hidden');
+    try{ if($('remember').checked) localStorage.setItem('sp_admin_key',key); else localStorage.removeItem('sp_admin_key') }catch(e){}
+  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+}
+function logout(){
+  try{localStorage.removeItem('sp_admin_key')}catch(e){}
+  CURKEY='';
+  $('key').value=''; $('err').textContent='';
+  $('out').classList.add('hidden');
+  $('topbar').classList.add('hidden'); $('loginscreen').classList.remove('hidden');
+  $('key').focus();
+}
+function setActive(shop,on,onDone){
+  var key=CURKEY;
+  $('err').textContent='Saving…';
+  fetch(CLOUD+'?a=setactive&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&on='+(on?'1':'0')).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    if(t!=='ok'){$('err').textContent='Could not change that shop.';return}
+    $('err').textContent='';
+    go(); if(onDone) onDone();
+  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+}
+function extendValidity(shop,months,vd,enote){
+  months=parseFloat(months);
+  if(!(months>0)){enote.textContent='Enter how many months to extend by.';enote.style.color='#b91c1c';return}
+  var days=Math.round(months*30);
+  var key=CURKEY;
+  enote.textContent='Extending…';enote.style.color='';
+  fetch(CLOUD+'?a=extend&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&days='+days).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    var j; try{j=JSON.parse(t)}catch(e){j=null}
+    if(!j||!j.ok){
+      enote.textContent=t==='ERR lifetime'?'This shop already has a lifetime licence.':'Could not extend. Try again.';
+      enote.style.color='#b91c1c';return}
+    vd.textContent=j.text; vd.className='valid ok';
+    enote.textContent='Saved — this reaches the shop\u2019s computer automatically, usually within a few seconds (next time it checks in).';
+    enote.style.color='';
+  }).catch(function(){enote.textContent='Could not reach the server. Check the internet.';enote.style.color='#b91c1c'})
+}
+function resizeImageToDataUrl(file,maxDim,quality,cb){
+  var img=new Image();
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    img.onload=function(){
+      var w=img.width,h=img.height,k=Math.min(1,maxDim/Math.max(w,h));
+      var cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+      var c=document.createElement('canvas');c.width=cw;c.height=ch;
+      c.getContext('2d').drawImage(img,0,0,cw,ch);
+      cb(c.toDataURL('image/jpeg',quality));
+    };
+    img.onerror=function(){ cb(null) };
+    img.src=ev.target.result;
+  };
+  reader.onerror=function(){ cb(null) };
+  reader.readAsDataURL(file);
+}
+var MAX_ATTACH_BYTES=15*1024*1024;
+function fileSizeText(n){ if(n<1024) return n+' B'; if(n<1024*1024) return (n/1024).toFixed(0)+' KB'; return (n/1024/1024).toFixed(1)+' MB' }
+function showPhotoPreview(fileInput,rowEl){
+  rowEl.innerHTML='';
+  var file=fileInput.files&&fileInput.files[0];
+  if(!file) return;
+  if(file.size>MAX_ATTACH_BYTES){
+    var warn=document.createElement('span'); warn.style.color='#b91c1c'; warn.style.fontSize='12px'; warn.textContent='That file is too large (max 15 MB).';
+    rowEl.appendChild(warn); fileInput.value=''; return;
+  }
+  var isImg=/^image\//.test(file.type);
+  if(isImg){
+    var img=document.createElement('img'); img.src=URL.createObjectURL(file);
+    rowEl.appendChild(img);
+  } else {
+    var chip=document.createElement('span'); chip.style.fontSize='12.5px'; chip.style.color='var(--ink)';
+    chip.textContent='\uD83D\uDCCE '+file.name+' ('+fileSizeText(file.size)+')';
+    rowEl.appendChild(chip);
+  }
+  var rm=document.createElement('button'); rm.className='rmphoto'; rm.type='button'; rm.textContent='Remove';
+  rm.onclick=function(){ fileInput.value=''; rowEl.innerHTML='' };
+  rowEl.appendChild(rm);
+}
+function sendImageNotice(shopsParam,caption,file,key,note,onDone){
+  var isImg=/^image\//.test(file.type);
+  if(isImg){
+    resizeImageToDataUrl(file,1920,0.92,function(dataUrl){
+      if(!dataUrl){ note&&(note.textContent='Could not read that photo.',note.style.color='#b91c1c'); onDone(false); return }
+      postNotifyFile(shopsParam,caption,dataUrl.split(',')[1],'image/jpeg',file.name,key,onDone);
+    });
+    return;
+  }
+  var reader=new FileReader();
+  reader.onload=function(ev){ postNotifyFile(shopsParam,caption,ev.target.result.split(',')[1],file.type||'application/octet-stream',file.name,key,onDone) };
+  reader.onerror=function(){ note&&(note.textContent='Could not read that file.',note.style.color='#b91c1c'); onDone(false) };
+  reader.readAsDataURL(file);
+}
+function postNotifyFile(shopsParam,caption,b64,mime,name,key,onDone){
+  fetch(CLOUD+'?a=notifyfile&key='+encodeURIComponent(key),{method:'POST',body:JSON.stringify({shops:shopsParam,msg:caption||'',data:b64,mime:mime,name:name||''})}).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    var j; try{j=JSON.parse(t)}catch(e){j=null}
+    onDone(j&&j.ok?j:false);
+  }).catch(function(){ onDone(false) });
+}
+function sendAlert(shop,ainp,abtn,aphoto,aphotorow){
+  var msg=ainp.value.trim();
+  var file=aphoto&&aphoto.files&&aphoto.files[0];
+  if(!msg && !file) return;
+  var key=CURKEY;
+  abtn.textContent='Sending…';abtn.disabled=true;
+  if(file){
+    sendImageNotice(shop,msg,file,key,null,function(ok){
+      abtn.disabled=false;
+      if(ok){abtn.textContent='Sent';ainp.value='';aphoto.value='';aphotorow.innerHTML='';setTimeout(function(){abtn.textContent='Send alert'},1500)}
+      else{abtn.textContent='Send alert';$('err').textContent='Could not send the file.'}
+    });
+    return;
+  }
+  fetch(CLOUD+'?a=sendalert&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&msg='+encodeURIComponent(msg)).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    abtn.disabled=false;
+    if(t==='ok'){abtn.textContent='Sent';ainp.value='';setTimeout(function(){abtn.textContent='Send alert'},1500)}
+    else{abtn.textContent='Send alert';$('err').textContent='Could not send the alert.'}
+  }).catch(function(){abtn.disabled=false;abtn.textContent='Send alert';$('err').textContent='Could not reach the server. Check the internet.'})
+}
+function kickSeat(shop,seat){
+  if(!confirm('Log out "'+seat+'" from shop '+shop+'? That computer will stop working there until someone presses Activate again.')) return;
+  var key=CURKEY;
+  $('err').textContent='Logging out that computer…';
+  fetch(CLOUD+'?a=kickseat&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    if(t!=='ok'){$('err').textContent='Could not log that computer out.';return}
+    $('err').textContent='';
+    go();
+  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+}
+function saveNote(shop,note){
+  var key=CURKEY;
+  $('err').textContent='Saving note…';
+  fetch(CLOUD+'?a=setnote&key='+encodeURIComponent(key)+'&shop='+encodeURIComponent(shop)+'&note='+encodeURIComponent(note)).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    $('err').textContent=t==='ok'?'':'Could not save the note.';
+  }).catch(function(){$('err').textContent='Could not reach the server. Check the internet.'})
+}
+function sendBroadcast(shopsList){
+  var toSel=!!shopsList;
+  var msg=$('bcmsg').value.trim();
+  var note=$('bcnote');
+  var file=$('bcphoto').files&&$('bcphoto').files[0];
+  if(!msg && !file){note.textContent='Type a message or attach a file first.';note.style.color='#b91c1c';return}
+  if(file && file.size>MAX_ATTACH_BYTES){note.textContent='That file is too large (max 15 MB).';note.style.color='#b91c1c';return}
+  if(toSel && !shopsList.length){note.textContent='Select at least one shop first.';note.style.color='#b91c1c';return}
+  var who=toSel?('the '+shopsList.length+' selected shop'+(shopsList.length===1?'':'s')):'every shop';
+  if(!confirm('Send this '+(file?('file ('+file.name+')'):'message')+' to '+who+'?'+(msg?' '+msg:''))) return;
+  var key=CURKEY;
+  note.textContent='Sending…';note.style.color='';
+  $('bcsend').disabled=true; $('bcselsend').disabled=true;
+  function finish(ok,count){
+    $('bcsend').disabled=false;
+    if(!ok){note.textContent='Could not send. Try again.';note.style.color='#b91c1c';updateSelBar();return}
+    note.textContent='Sent to '+count+' shop'+(count===1?'':'s')+' — reaches each one automatically, usually within a few seconds.';
+    note.style.color='';
+    $('bcmsg').value=''; $('bcphoto').value=''; $('bcphotorow').innerHTML='';
+    if(toSel){selected={};renderShops(lastList)}
+    updateSelBar();
+  }
+  if(file){
+    sendImageNotice(toSel?shopsList.join(','):'ALL',msg,file,key,note,function(j){ finish(!!j,j&&j.count) });
+    return;
+  }
+  var url=CLOUD+'?a=broadcast&key='+encodeURIComponent(key)+'&msg='+encodeURIComponent(msg)+(toSel?'&shops='+encodeURIComponent(shopsList.join(',')):'');
+  fetch(url).then(function(r){return r.text()}).then(function(t){
+    t=(t||'').trim();
+    var j; try{j=JSON.parse(t)}catch(e){j=null}
+    finish(j&&j.ok,j&&j.count);
+  }).catch(function(){$('bcsend').disabled=false;note.textContent='Could not reach the server. Check the internet.';note.style.color='#b91c1c'})
+}
+function exportCsv(){
+  if(!lastList.length){$('err').textContent='Nothing to export yet.';return}
+  var rows=[['Shop phone','Name','Orders','Revenue','Active','Validity','Last seen','Computer','Note']];
+  lastList.forEach(function(s){rows.push([s.shop,s.name||'',s.orders,s.revenue,s.active?'Active':'Disabled',s.validity||'',s.lastSeen||'',s.seat||'',s.note||''])});
+  var csv=rows.map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='shop-totals.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+$('go').onclick=go;
+$('bcsend').onclick=function(){ sendBroadcast() };
+$('bcselsend').onclick=function(){ sendBroadcast(Object.keys(selected)) };
+$('refresh').onclick=go;
+$('exportcsv').onclick=exportCsv;
+$('search').addEventListener('input',function(){renderShops(lastList)});
+$('filter').addEventListener('change',function(){renderShops(lastList)});
+$('bcphoto').addEventListener('change',function(){ showPhotoPreview($('bcphoto'),$('bcphotorow')) });
+$('sort').addEventListener('change',function(){renderShops(lastList)});
+$('selall').onclick=function(){ visibleShops().forEach(function(s){ selected[s.shop]=true }); updateSelBar(); renderShops(lastList) };
+$('selclear').onclick=function(){ selected={}; updateSelBar(); renderShops(lastList) };
+$('key').addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+$('logout').onclick=logout;
+try{var sk=localStorage.getItem('sp_admin_key');if(sk){$('key').value=sk;go()}}catch(e){}
+TEMPLATES.forEach(function(t){
+  var tb=document.createElement('button');tb.className='tmplbtn';tb.type='button';tb.textContent=t.label;
+  tb.onclick=function(){ $('bcmsg').value=t.text; $('bcmsg').focus() };
+  $('bctemplates').appendChild(tb);
+});
+</script>
+</body>
+</html>
