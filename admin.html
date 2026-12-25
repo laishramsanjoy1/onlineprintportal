@@ -839,11 +839,18 @@ $('mkgen').onclick=function(){
     $('mkresult').innerHTML='';$('mkresult').style.color='';
     var keyLine=document.createElement('div'); keyLine.style.cssText='font-weight:700;font-size:15px;letter-spacing:1px;color:var(--ink);margin-top:4px';
     keyLine.textContent=j.key;
-    var copyBtn=document.createElement('button'); copyBtn.textContent='Copy key'; copyBtn.style.marginTop='6px';
+    var btnRow=document.createElement('div'); btnRow.style.cssText='display:flex;gap:8px;margin-top:6px;flex-wrap:wrap';
+    var copyBtn=document.createElement('button'); copyBtn.textContent='Copy key';
     copyBtn.onclick=function(){ navigator.clipboard.writeText(j.key).then(function(){ copyBtn.textContent='Copied!'; setTimeout(function(){copyBtn.textContent='Copy key'},1500) }) };
+    var waBtn=document.createElement('a'); waBtn.textContent='Send via WhatsApp'; waBtn.target='_blank'; waBtn.rel='noopener';
+    waBtn.style.cssText='background:#25D366;color:#fff;border-radius:999px;height:40px;display:inline-flex;align-items:center;padding:0 16px;font-weight:700;font-size:12px;text-decoration:none';
+    var waName=(function(){ for(var i=0;i<lastList.length;i++) if(lastList[i].shop===shop) return lastList[i].name; return '' })();
+    var waMsg='Hi'+(waName?' '+waName:'')+', here is your Online Self Printing licence key:\n'+j.key+'\n'+j.text+'\nEnter this in the software\'s activation screen. - Sklai Khuman';
+    waBtn.href='https://wa.me/91'+shop+'?text='+encodeURIComponent(waMsg);
+    btnRow.appendChild(copyBtn); btnRow.appendChild(waBtn);
     var textLine=document.createElement('div'); textLine.style.marginTop='4px';
     textLine.textContent=j.text+' \u2014 give this key to the shop to type into their software activation screen.';
-    $('mkresult').appendChild(keyLine); $('mkresult').appendChild(copyBtn); $('mkresult').appendChild(textLine);
+    $('mkresult').appendChild(keyLine); $('mkresult').appendChild(btnRow); $('mkresult').appendChild(textLine);
   }).catch(function(){ $('mkresult').textContent='Could not reach the server. Check the internet.';$('mkresult').style.color='#b91c1c' })
 };
 </script>
